@@ -4,7 +4,9 @@
 Bozuk bir **AirTies Air 5650 v3** modemin işlemcisi sıcak havayla (reflow) canlandırıldı. Eski bir Android telefon onun
 yüzü oldu; modemin 13 LED'i yüzle aynı ritimde yanıyor.
 
-> 🎬 Video: *(bağlantı eklenecek)*
+> 🎬 **Video:** https://youtu.be/p74dc3hbULc
+>
+> 📦 **Hazır APK:** [Releases → v1.0](https://github.com/BeratTezer/modem-surat/releases/tag/v1.0)
 
 ![Sistem şeması](gorsel/sistem_semasi.png)
 
@@ -85,3 +87,4 @@ Kedi modeli **ticari olmayan** kullanım içindir (CC BY-NC-SA 4.0).
 move in sync with the eyes. `surat/` runs on the modem (C, MIPS), `uyanis/` is the Android app, `beyin/` is an optional
 PC "brain" (Ollama/Claude Q&A, Whisper Turkish subtitles, music detection), `kutu_3d/` is the 3D-printed case.
 Educational project: use only on your own modem and network, at your own risk. Code and comments are in Turkish.
+Video: https://youtu.be/p74dc3hbULc
