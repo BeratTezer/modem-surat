@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seçenekler</title>
+<style>
+  :root { --zemin: #000; --kart: #0e171d; --cizgi: #16303c; --yazi: #e8f9ff; --soluk: #7fb6c6; --cyan: #22e6ff; --koyu: #001a20; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--zemin); color: var(--yazi);
+               font-family: system-ui, "Segoe UI", Roboto, sans-serif; font-size: 15px; }
+  .ekran { display: -webkit-flex; display: flex; height: 100%; }
+  .sol { width: 36%; border-right: 1px solid var(--cizgi); display: -webkit-flex; display: flex; -webkit-flex-direction: column;
+         flex-direction: column; -webkit-align-items: center; align-items: center; -webkit-justify-content: center;
+         justify-content: center; padding: 12px; text-align: center; }
+  .gozler { display: -webkit-flex; display: flex; margin-bottom: 14px; }
+  .goz { width: 46px; height: 60px; border-radius: 14px; background: var(--cyan); margin: 0 14px; transition: height .3s; }
+  #ruh { color: var(--cyan); font-size: 17px; margin-bottom: 10px; }
+  .durum { color: var(--soluk); font-size: 13px; line-height: 1.7; margin-bottom: 14px; }
+  .sag { width: 64%; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 16px 16px; }
+  .satir { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+           -webkit-justify-content: space-between; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--cizgi); }
+  .satir:last-child { border-bottom: 0; }
+  .ad { color: var(--yazi); }
+  .not { display: block; color: var(--soluk); font-size: 12px; margin-top: 2px; }
+  .yakinda { display: inline-block; font-size: 11px; color: var(--soluk); border: 1px solid var(--cizgi); border-radius: 8px;
+             padding: 1px 6px; margin-left: 6px; vertical-align: 1px; }
+  .secim { display: -webkit-flex; display: flex; border: 1px solid var(--cyan); border-radius: 8px; overflow: hidden; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  .secim span { padding: 6px 10px; color: var(--soluk); font-size: 13px; }
+  .secim span + span { border-left: 1px solid var(--cizgi); }
+  .secim span.on { background: var(--cyan); color: var(--koyu); }
+  .anahtar { width: 46px; height: 26px; border-radius: 13px; background: #1c2d36; position: relative; -webkit-flex-shrink: 0; flex-shrink: 0; transition: background .2s; }
+  .anahtar:after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #5b7684; transition: left .2s, background .2s; }
+  .anahtar.on { background: var(--cyan); }
+  .anahtar.on:after { left: 23px; background: var(--koyu); }
+  .anahtar.pasif { opacity: .4; }
+  button { font: inherit; font-size: 14px; color: var(--cyan); background: transparent; border: 1px solid var(--cyan);
+           border-radius: 8px; padding: 6px 14px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  button:active { background: var(--cyan); color: var(--koyu); }
+  input[type=range] { width: 150px; accent-color: var(--cyan); }
+  input[type=time] { font: inherit; font-size: 13px; color: var(--yazi); background: var(--kart); border: 1px solid var(--cizgi);
+                     border-radius: 6px; padding: 3px 4px; margin-left: 4px; }
+  input[type=text] { font: inherit; font-size: 13px; color: var(--yazi); background: var(--kart); border: 1px solid var(--cizgi);
+                     border-radius: 6px; padding: 5px 6px; width: 110px; margin-right: 6px; }
+  .olaylar { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: flex-end; justify-content: flex-end; max-width: 62%; }
+  .olaylar button { padding: 5px 9px; margin: 2px 0 2px 4px; font-size: 13px; }
+  .saatler { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  .saatler .anahtar { margin-left: 10px; }
+</style>
+</head>
+<body>
+<div class="ekran">
+  <div class="sol">
+    <div class="gozler"><div class="goz" id="g1"></div><div class="goz" id="g2"></div></div>
+    <div id="ruh">—</div>
+    <div class="durum" id="durum">modeme bağlanılıyor…</div>
+    <button id="yuzeDon">Yüze dön</button>
+  </div>
+
+  <div class="sag">
+    <div class="satir">
+      <div><span class="ad">Hava</span><span class="not" id="havaBilgi">Yüzde kalıcı yağmur, kar ya da rüzgâr</span></div>
+      <div class="secim" data-ayar="hava">
+        <span data-v="kapali">Kapalı</span><span data-v="gercek">Gerçek</span><span data-v="yagmur">Yağmur</span><span data-v="kar">Kar</span><span data-v="ruzgar">Rüzgâr</span>
+      </div>
+    </div>
+    <div class="satir" id="sehirSatir">
+      <div><span class="ad">Şehir</span><span class="not">Gerçek hava için (Open-Meteo'ya sadece şehir adı gider)</span></div>
+      <div class="saatler"><input type="text" id="sehir" placeholder="İstanbul"><button id="sehirKaydet">Kaydet</button></div>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Boşta sürprizler</span><span class="not">Bir süre dokunulmazsa kedi, kuş, rüzgâr, yağmur, kar, düşünme</span></div>
+      <div class="anahtar" data-ayar="olaylar"></div>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Şimdi göster</span></div>
+      <div class="olaylar">
+        <button data-olay="kedi">Kedi</button><button data-olay="kedikus">Kedi kuşu kovalar</button><button data-olay="kus">Kuş</button><button data-olay="ruzgar">Rüzgâr</button><button data-olay="yagmur">Yağmur</button><button data-olay="kar">Kar</button><button data-olay="dusun">Düşünme</button><button data-olay="saat">Saat</button><button data-olay="olum">Ölüm korkusu</button><button data-olay="kim">Kim yavaşlatıyor?</button>
+      </div>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Beyin</span><span class="not" id="beyinNot">Llama ve Claude için bilgisayarda beyin.py çalışmalı</span></div>
+      <div class="secim" data-ayar="beyin">
+        <span data-v="kural">Kural</span><span data-v="llama">Llama</span><span data-v="claude">Claude</span><span data-v="duello">Düello</span>
+      </div>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Kişilik</span><span class="not">Cümleler ve konuşma sesi buna göre</span></div>
+      <div class="secim" data-ayar="kisilik">
+        <span data-v="merakli">Meraklı çocuk</span><span data-v="huysuz">Huysuz ihtiyar</span><span data-v="drama">Drama</span>
+      </div>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Tepki hassasiyeti</span><span class="not">Ağdaki küçük olaylara da tepki versin mi</span></div>
+      <input type="range" min="1" max="5" step="1" id="hassasiyet">
+    </div>
+    <div class="satir">
+      <div><span class="ad">Ağ duyguları</span><span class="not">Trafik, yeni cihaz, ping, kablo, internet kopması → ruh hâli</span></div>
+      <div class="anahtar" data-ayar="agDuygu"></div>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Konuşma</span><span class="not">Yüzün altında cümleler, harf harf piksel sesle</span></div>
+      <div class="anahtar" data-ayar="konusma"></div>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Soru sor</span><span class="not" id="soruNot">Beyin (Llama/Claude) bilgisayarda cevaplar</span></div>
+      <div class="saatler"><input type="text" id="soru" placeholder="Bugün nasılsın?" style="width:150px"><button id="soruGonder">Sor</button></div>
+    </div>
+    <div class="satir" style="display:block">
+      <div><span class="ad">Cihazlar</span><span class="not">Takma ad ver; yüz sadece takma adı söyler (MAC/IP hiç gösterilmez)</span></div>
+      <div id="cihazlar" class="not" style="margin-top:6px">modemden alınıyor…</div>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Sessiz saatler</span><span class="not">Modem uyur, ses kapanır</span></div>
+      <div class="saatler">
+        <input type="time" id="sessizBas"><input type="time" id="sessizBit">
+        <div class="anahtar" data-ayar="sessizAcik"></div>
+      </div>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Yüz yazısı</span><span class="not">Modemin kendi sözleri, yüzün altında</span></div>
+      <div class="anahtar pasif" data-modem="etiket"></div>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Ses</span><span class="not">Piksel sesler</span></div>
+      <div class="anahtar pasif" data-modem="ses"></div>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Bilgisayar altyazısı</span><span class="not">Bilgisayarda altyazi.py çalışırken izlediğin şeyin altyazısı</span></div>
+      <div class="anahtar" data-ayar="pcAltyazi"></div>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Altyazıya tepki ver</span><span class="not">Korku, gol, kahkaha</span></div>
+      <div class="anahtar" data-ayar="pcTepki"></div>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Otomatik uyanma</span><span class="not">Modemin Wi-Fi'si gelince ya da elektrik gelince ekran açılır</span></div>
+      <div class="anahtar" data-ayar="otoUyan"></div>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Ana ekran modu</span><span class="not">Telefon açılınca doğrudan yüz gelir</span></div>
+      <div class="anahtar" data-ayar="anaEkran"></div>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Çekim modu</span><span class="yakinda">yakında</span><span class="not">Kamerada tek tuşla ifade</span></div>
+      <button id="cekim">Aç</button>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Eski test paneli</span><span class="not">Ruh hâllerini elle seç</span></div>
+      <button id="test">Aç</button>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Uyanmayı dene</span><span class="not">Uygulama kapanır, Wi-Fi 4 sn kapanıp açılır; ekran kendiliğinden geri gelmeli</span></div>
+      <button id="uyanmaDene">Dene</button>
+    </div>
+    <div class="satir">
+      <div><span class="ad">Uygulamadan çık</span><span class="not">Uyanma servisi arka planda çalışmaya devam eder</span></div>
+      <button id="cik">Çık</button>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+var MODEM = 'http://192.168.2.1:8080';
+var UYGULAMA = window.SuratApp;              // uygulamanin icinde degilse (bilgisayarda onizleme) ayarlar sadece burada
+var ayar = UYGULAMA ? JSON.parse(UYGULAMA.ayarlar()) : { beyin: 'kural', kisilik: 'merakli', hassasiyet: '3',
+  sessizBas: '23:00', sessizBit: '08:00', otoUyan: true, anaEkran: false, sessizAcik: false, pcAltyazi: false, pcTepki: true,
+  hava: 'kapali', sehir: '', olaylar: true, takmaAd: '{}', konusma: true, agDuygu: true };
+var son = null;                              // modemden son durum
+
+function yaz(k, v) { ayar[k] = v; if (UYGULAMA) UYGULAMA.ayarYaz(k, String(v)); }
+function hepsi(sec) { return Array.prototype.slice.call(document.querySelectorAll(sec)); }
+
+// segmentli secimler
+hepsi('.secim').forEach(function (g) {
+  var k = g.getAttribute('data-ayar');
+  hepsi('[data-ayar="' + k + '"] span').forEach(function (s) {
+    if (s.getAttribute('data-v') === ayar[k]) s.className = 'on';
+    s.onclick = function () {
+      hepsi('[data-ayar="' + k + '"] span').forEach(function (x) { x.className = ''; });
+      s.className = 'on';
+      yaz(k, s.getAttribute('data-v'));
+    };
+  });
+});
+
+// uygulama ayari anahtarlari
+hepsi('.anahtar[data-ayar]').forEach(function (a) {
+  var k = a.getAttribute('data-ayar');
+  if (ayar[k]) a.className += ' on';
+  a.onclick = function () {
+    var on = a.className.indexOf(' on') < 0;
+    a.className = on ? a.className + ' on' : a.className.replace(' on', '');
+    yaz(k, on);
+  };
+});
+
+// modemdeki ayarlar (ses, yuz yazisi): modem cevap verince etkin olur
+hepsi('.anahtar[data-modem]').forEach(function (a) {
+  a.onclick = function () {
+    if (!son) return;
+    var k = a.getAttribute('data-modem');
+    istek('/' + k + '?ac=' + (son[k] ? 0 : 1));
+  };
+});
+
+var h = document.getElementById('hassasiyet');
+h.value = ayar.hassasiyet;
+h.onchange = function () { yaz('hassasiyet', h.value); };
+['sessizBas', 'sessizBit'].forEach(function (k) {
+  var i = document.getElementById(k);
+  i.value = ayar[k];
+  i.onchange = function () { if (i.value) yaz(k, i.value); };
+});
+
+document.getElementById('yuzeDon').onclick = function () { if (UYGULAMA) UYGULAMA.kapat(); };
+document.getElementById('cik').onclick = function () { if (UYGULAMA) UYGULAMA.cik(); };
+document.getElementById('uyanmaDene').onclick = function () { if (UYGULAMA) UYGULAMA.uyanmaDene(); };
+hepsi('[data-olay]').forEach(function (b) {
+  b.onclick = function () { if (UYGULAMA) UYGULAMA.olayGoster(b.getAttribute('data-olay')); };
+});
+// hava: sehir satiri sadece "Gercek" seciliyken; bilgi satiri gercek havayi gosterir
+var sehir = document.getElementById('sehir');
+sehir.value = ayar.sehir || '';
+document.getElementById('sehirKaydet').onclick = function () {
+  var v = sehir.value.trim(); if (!v) { sehir.focus(); return; }
+  yaz('sehir', v); havaBilgiGoster('Hava alınıyor…');
+};
+function havaBilgiGoster(yazi) {
+  var b = document.getElementById('havaBilgi'), gercek = ayar.hava === 'gercek';
+  document.getElementById('sehirSatir').style.display = gercek ? '' : 'none';
+  if (yazi) { b.textContent = yazi; return; }
+  var bilgi = UYGULAMA ? UYGULAMA.havaBilgi() : '';
+  b.textContent = gercek ? (bilgi || (ayar.sehir ? 'Hava alınıyor…' : 'Aşağıya şehrini yaz')) : 'Yüzde kalıcı yağmur, kar ya da rüzgâr';
+}
+hepsi('[data-ayar="hava"] span').forEach(function (s) {
+  var eski = s.onclick;
+  s.onclick = function () { eski(); havaBilgiGoster(); };
+});
+havaBilgiGoster();
+setInterval(function () { havaBilgiGoster(); }, 3000);
+document.getElementById('test').onclick = function () { if (UYGULAMA) UYGULAMA.testPaneli(); };
+document.getElementById('cekim').onclick = function () {
+  var b = this; b.textContent = 'Yakında'; setTimeout(function () { b.textContent = 'Aç'; }, 1500);
+};
+
+// ---- modem durumu ----
+var GOZ = { normal: 60, mutlu: 40, heyecanli: 64, merakli: 60, saskin: 70, kizgin: 34, uzgun: 44, uykulu: 24, uyku: 6, ask: 56,
+            olu: 5, dusunuyor: 52, supheli: 30, yorgun: 36 };
+var AD = { normal: 'normal', mutlu: 'mutlu', heyecanli: 'heyecanlı', merakli: 'meraklı', saskin: 'şaşkın',
+           kizgin: 'kızgın', uzgun: 'üzgün', uykulu: 'uykulu', uyku: 'uyuyor', ask: 'aşık',
+           olu: 'öldü (internet yok)', dusunuyor: 'düşünüyor', supheli: 'şüpheli', yorgun: 'yorgun' };
+
+function goster(d) {
+  son = d;
+  document.getElementById('ruh').textContent = AD[d.mod] || d.mod;
+  var y = (GOZ[d.mod] || 60) + 'px';
+  document.getElementById('g1').style.height = y;
+  document.getElementById('g2').style.height = y;
+  document.getElementById('durum').innerHTML = 'Modem bağlı<br>Surat v' + d.v + (d.oto ? ' · otomatik' : ' · elle') + agSatir + pilSatir();
+  hepsi('.anahtar[data-modem]').forEach(function (a) {
+    a.className = 'anahtar' + (d[a.getAttribute('data-modem')] ? ' on' : '');
+  });
+}
+
+function baglantiYok() {
+  son = null;
+  document.getElementById('durum').innerHTML = 'Modeme ulaşılamıyor';
+  hepsi('.anahtar[data-modem]').forEach(function (a) { a.className = 'anahtar pasif'; });
+}
+
+function istek(yol) {
+  fetch(MODEM + yol + (yol.indexOf('?') < 0 ? '?' : '&') + 'r=' + Date.now())
+    .then(function (r) { return r.json(); }).then(goster).catch(baglantiYok);
+}
+
+istek('/durum');
+setInterval(function () { istek('/durum'); }, 2000);
+
+// ---- telefonun pili ----
+function pilSatir() {
+  if (!UYGULAMA || !UYGULAMA.pil) return '';
+  var p = JSON.parse(UYGULAMA.pil());
+  return p.y < 0 ? '' : '<br>Pil %' + p.y + (p.s ? ' · şarj oluyor' : p.y <= 20 ? ' · azaldı!' : '');
+}
+
+// ---- ag ozeti, cihazlar ve takma adlar (surat v4) ----
+var agSatir = '', takma = {};
+try { takma = JSON.parse(ayar.takmaAd || '{}') || {}; } catch (e) { takma = {}; }
+function hiz(b) { return b > 1e6 ? (b / 1e6).toFixed(1) + ' MB/s' : b > 1e3 ? Math.round(b / 1e3) + ' KB/s' : b + ' B/s'; }
+function kacir(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+var cihazAcik = '';                                     // yazilirken listeyi yenileme
+function agGoster(a) {
+  agSatir = '<br>' + (a.ic === 1 ? 'İnternet var · ping ' + a.gec + ' ms' : a.ic === 0 ? 'İnternet YOK' : 'İnternet bilinmiyor') +
+            '<br>↓ ' + hiz(a.indir) + ' · ↑ ' + hiz(a.yukle) + '<br>' + a.cihaz + ' cihaz · ' + a.bag + ' bağlantı';
+  if (cihazAcik) return;
+  var k = document.getElementById('cihazlar');
+  if (!a.cihazlar.length) { k.textContent = 'Şu an görünen cihaz yok'; return; }
+  k.innerHTML = a.cihazlar.map(function (c) {
+    var bilgi = (c.sen ? 'bu telefon · ' : '') + (c.wifi ? 'Wi-Fi' : 'kablo/ağ') + ' · ' + c.bag + ' bağlantı' + (c.hiz >= 0 ? ' · ' + hiz(c.hiz) : '');
+    return '<div class="satir" style="padding:6px 0"><div><span class="ad">#' + c.id + '</span><span class="not">' + bilgi + '</span></div>' +
+           '<div class="saatler"><input type="text" data-cihaz="' + c.id + '" value="' + kacir(takma[c.id] || '') + '" placeholder="takma ad"></div></div>';
+  }).join('');
+  hepsi('[data-cihaz]').forEach(function (i) {
+    i.onfocus = function () { cihazAcik = i.getAttribute('data-cihaz'); };
+    i.onblur = function () {
+      cihazAcik = '';
+      var id = i.getAttribute('data-cihaz'), v = i.value.trim().slice(0, 24);
+      if (v) takma[id] = v; else delete takma[id];
+      yaz('takmaAd', JSON.stringify(takma));
+    };
+  });
+}
+function agIste() {
+  fetch(MODEM + '/ag?r=' + Date.now()).then(function (r) { return r.json(); }).then(agGoster).catch(function () {
+    agSatir = ''; document.getElementById('cihazlar').textContent = 'Modem eski sürüm ya da ulaşılamıyor';
+  });
+}
+agIste(); setInterval(agIste, 3000);
+
+document.getElementById('soruGonder').onclick = function () {
+  var i = document.getElementById('soru'), q = i.value.trim(), not = document.getElementById('soruNot');
+  if (!q) { i.focus(); return; }
+  fetch(MODEM + '/soru?q=' + encodeURIComponent(q.slice(0, 200)) + '&r=' + Date.now()).then(function () {
+    i.value = ''; not.textContent = 'Soruldu! Yüze dön, cevabı yüz söyleyecek.';
+  }).catch(function () { not.textContent = 'Modeme ulaşılamadı'; });
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>model bak</title>
+<style>body{margin:0;background:#000;color:#ccc;font:12px sans-serif;overflow:hidden}#d{position:fixed;left:6px;top:4px}</style></head>
+<body>
+<div id="d">yukleniyor…</div>
+<script src="../kutuphane/three.min.js"></script>
+<script src="../kutuphane/GLTFLoader.js"></script>
+<script>
+// Kucultulmus modeli gosterir. ?m=kus&a=air_fly_A0&y=90  (y: kamera aci, derece)   ?m=kedi&k=yuru
+var q = new URLSearchParams(location.search), M = q.get('m') || 'kus', ANIM = q.get('a'), KLIP = q.get('k') || 'yuru', Y = +(q.get('y') || 0);
+var r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.outputEncoding = THREE.sRGBEncoding;
+document.body.appendChild(r.domElement);
+var sahne = new THREE.Scene();
+sahne.add(new THREE.HemisphereLight(0xfff4e6, 0x55636d, 1.45));
+var g1 = new THREE.DirectionalLight(0xffffff, 0.9); g1.position.set(-0.6, 1, 0.9); sahne.add(g1);
+var kam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.001, 1000);
+var saat = new THREE.Clock(), karis = null, kediM = [], kl = null, kf = 0;
+new THREE.GLTFLoader().load('../modeller/' + M + '.glb', function (gl) {
+  var m = gl.scene; sahne.add(m);
+  var kutu = new THREE.Box3().setFromObject(m), mer = kutu.getCenter(new THREE.Vector3()), b = kutu.getSize(new THREE.Vector3());
+  var uz = Math.max(b.x, b.y, b.z), a = Y * Math.PI / 180;
+  kam.position.set(mer.x + Math.sin(a) * uz * 2.2, mer.y + uz * 0.3, mer.z + Math.cos(a) * uz * 2.2); kam.lookAt(mer);
+  var bilgi = 'boyut ' + b.x.toFixed(3) + ' ' + b.y.toFixed(3) + ' ' + b.z.toFixed(3) + ' | anim: ' + gl.animations.map(function (x) { return x.name.split('|').pop(); }).join(', ');
+  if (gl.animations.length) {
+    karis = new THREE.AnimationMixer(m);
+    var c = gl.animations.filter(function (x) { return !ANIM || x.name.split('|').pop() === ANIM; })[0] || gl.animations[0];
+    karis.clipAction(c).play(); bilgi += ' | oynayan ' + c.name;
+  }
+  m.traverse(function (o) { if (o.isMesh && o.morphTargetInfluences) kediM.push(o); });
+  if (kediM.length) { kl = kediM[0].userData.klipler; bilgi += ' | klipler ' + JSON.stringify(kl); }
+  document.getElementById('d').textContent = bilgi;
+  window.HAZIR = true;
+}, undefined, function (e) { document.getElementById('d').textContent = 'hata ' + e; });
+(function dongu() {
+  requestAnimationFrame(dongu);
+  var dt = saat.getDelta();
+  if (karis) karis.update(dt);
+  if (kl && kl[KLIP]) {
+    var a = kl[KLIP][0], n = kl[KLIP][1] - a;
+    kf = (kf + dt * 30) % n;
+    var i0 = Math.floor(kf), i1 = (i0 + 1) % n, w = kf - i0;
+    kediM.forEach(function (o) { for (var j = 0; j < o.morphTargetInfluences.length; j++) o.morphTargetInfluences[j] = 0;
+      o.morphTargetInfluences[a + i0] = 1 - w; o.morphTargetInfluences[a + i1] += w; });
+  }
+  r.render(sahne, kam);
+})();
+</script>
+</body></html>

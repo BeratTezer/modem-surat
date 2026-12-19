@@ -1,0 +1,24 @@
+# derleme ciktilari
+surat/surat
+surat/surat_test
+surat/gomulu.h
+uyanis/yapim/
+uyanis/assets/
+*.apk
+*.idsig
+
+# indirilen asil modeller (buyuk)
+uyanis/model_kaynak/
+
+# onizleme sayfasi (araclar/onizleme_yap.py uretir)
+uyanis/onizleme/olaylar_onizleme.html
+
+# bilgisayar beyni: python ortami, gunluk
+beyin/.venv/
+beyin/gunluk/
+__pycache__/
+
+# kisisel / gizli
+.env
+*.log
+.claude/

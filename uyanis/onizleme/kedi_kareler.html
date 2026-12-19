@@ -1,0 +1,40 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>kedi kareleri</title>
+<style>body{margin:0;background:#111;color:#ccc;font:12px sans-serif}</style></head>
+<body>
+<div id="d">yukleniyor…</div>
+<canvas id="pano"></canvas>
+<script src="../kutuphane/three.min.js"></script>
+<script src="../kutuphane/GLTFLoader.js"></script>
+<script>
+// Munchkin kedinin morph karelerini kucuk resimler olarak bir panoya dizer (hangi aralik yurume/bekleme bulmak icin).
+// #adim,ilk,son,boy  (ornek: #4,100,260,260)
+var H_ = location.hash.slice(1).split(','), ADIM = +(H_[0] || 6), ILK = +(H_[1] || 0), SON = +(H_[2] || 1e9), BOY = +(H_[3] || 150), SUT = 10;
+var r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(BOY, BOY); r.outputEncoding = THREE.sRGBEncoding;
+var sahne = new THREE.Scene(); sahne.background = new THREE.Color(0x30343a);
+sahne.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.3));
+var gun = new THREE.DirectionalLight(0xffffff, 0.8); gun.position.set(1, 2, 2); sahne.add(gun);
+var kam = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
+new THREE.GLTFLoader().load('../model_kaynak/munchkin_cat.glb', function (gl) {
+  var m = gl.scene; sahne.add(m);
+  var meshler = []; m.traverse(function (o) { if (o.isMesh && o.morphTargetInfluences) meshler.push(o); });
+  var N = meshler[0].morphTargetInfluences.length;
+  var kutu = new THREE.Box3().setFromObject(m), mer = kutu.getCenter(new THREE.Vector3()), b = kutu.getSize(new THREE.Vector3());
+  var uz = Math.max(b.x, b.y, b.z);
+  kam.position.set(mer.x + uz * 0.75, mer.y + uz * 0.25, mer.z + uz * 0.75); kam.lookAt(mer);
+  var kareler = []; for (var i = ILK; i < Math.min(N, SON + 1); i += ADIM) kareler.push(i);
+  SUT = Math.max(1, Math.floor(innerWidth / BOY));
+  var p = document.getElementById('pano'); p.width = SUT * BOY; p.height = Math.ceil(kareler.length / SUT) * BOY;
+  var g = p.getContext('2d');
+  kareler.forEach(function (f, k) {
+    meshler.forEach(function (o) { for (var j = 0; j < N; j++) o.morphTargetInfluences[j] = j === f ? 1 : 0; });
+    r.render(sahne, kam);
+    g.drawImage(r.domElement, (k % SUT) * BOY, Math.floor(k / SUT) * BOY);
+    g.fillStyle = '#ff0'; g.fillText(String(f), (k % SUT) * BOY + 4, Math.floor(k / SUT) * BOY + 12);
+  });
+  document.getElementById('d').textContent = 'kare sayisi ' + N + ', adim ' + ADIM + ', boyut ' + b.x.toFixed(2) + ' ' + b.y.toFixed(2) + ' ' + b.z.toFixed(2);
+  window.HAZIR = true;
+}, undefined, function (e) { document.getElementById('d').textContent = 'hata ' + e; });
+</script>
+</body></html>

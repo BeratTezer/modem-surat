@@ -1,0 +1,12 @@
+3B modeller (yalnizca gosterim amacli, kisisel proje; dagitilmiyor)
+
+kedi.glb : "Munchkin Cat" - Nyilonelycompany (Sketchfab), CC BY-NC-SA 4.0
+           Asil dosya model_kaynak/munchkin_cat.glb; araclar/glb_paketle.py ile kucultuldu
+           (secilen bekleme/yuru/kos kareleri, dokular kucultuldu). Ticari kullanim yok.
+kus.glb  : "Eurasian Robin (free download)" - Nestaeric (Sketchfab), CC BY 4.0
+           Asil dosya model_kaynak/eurasian_robin__free_download.glb; ayni aracla kucultuldu
+           (sabit kanallar atildi, kare sayisi yarilandi, dokular 512 px).
+
+Eski: model_kaynak/kedi_eski_quaternius.glb : "Cat" - Quaternius, CC0 1.0 (https://poly.pizza/m/qKICY6xla2)
+
+Kutuphane: three.js r147 ve GLTFLoader, MIT (kutuphane/LICENSE_three.txt)

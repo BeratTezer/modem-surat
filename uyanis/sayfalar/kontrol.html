@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#05080b">
+<title>Surat Kontrol</title>
+<style>
+  :root { --zemin: #05080b; --kart: #0e171d; --cizgi: #1f3340; --yazi: #e8f1f5; --soluk: #7d93a0; --cyan: #22e6ff; --kirmizi: #ff3346; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--zemin); color: var(--yazi); font-family: system-ui, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: 18px 16px 32px; }
+  h1 { margin: 4px 0 2px; font-size: 22px; letter-spacing: 3px; color: var(--cyan); }
+  #durum { color: var(--soluk); font-size: 14px; min-height: 20px; }
+  #simdi { margin: 16px 0; padding: 16px; border-radius: 16px; background: var(--kart); border: 1px solid var(--cizgi);
+           display: flex; align-items: center; gap: 14px; }
+  #simdi .emo { font-size: 40px; line-height: 1; margin-right: 14px; }
+  #simdi .ad { font-size: 22px; font-weight: 700; }
+  #simdi .alt { font-size: 13px; color: var(--soluk); margin-top: 2px; }
+  .izgara { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 10px; gap: 10px; }
+  button { font: inherit; color: var(--yazi); background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px;
+           padding: 14px 10px; min-height: 58px; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; }
+  button .emo { font-size: 24px; margin-right: 10px; }   /* eski Chrome'da flex 'gap' yok */
+  button:active { transform: scale(0.97); }
+  button.secili { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan) inset, 0 0 14px rgba(34, 230, 255, 0.25); }
+  button.kirmizili.secili { border-color: var(--kirmizi); box-shadow: 0 0 0 1px var(--kirmizi) inset, 0 0 14px rgba(255, 51, 70, 0.3); }
+  .alt-sira { display: grid; grid-template-columns: 1fr 1fr 1fr; grid-gap: 10px; gap: 10px; margin-top: 16px; }
+  .alt-sira button { justify-content: center; font-weight: 700; }
+  .acik { border-color: var(--cyan); color: var(--cyan); }
+  /* uygulamanin icinde yatay ekran: 5 sutun, sigsin */
+  @media (min-width: 600px) {
+    main { max-width: 980px; padding: 10px 16px 16px; }
+    h1 { font-size: 18px; }
+    #simdi { margin: 8px 120px 10px 0; padding: 8px 14px; }
+    #simdi .emo { font-size: 30px; }
+    #simdi .ad { font-size: 18px; }
+    .izgara { grid-template-columns: repeat(5, 1fr); grid-gap: 8px; gap: 8px; }
+    button { min-height: 50px; padding: 8px; }
+    .alt-sira { margin-top: 10px; grid-gap: 8px; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>MODEM SURAT</h1>
+  <div id="durum">modeme bağlanılıyor…</div>
+
+  <div id="simdi"><div class="emo" id="sEmo">😐</div><div><div class="ad" id="sAd">—</div><div class="alt" id="sAlt"></div></div></div>
+
+  <div class="izgara" id="modlar"></div>
+
+  <div class="alt-sira">
+    <button id="oto">🔁 Otomatik</button>
+    <button id="ses">🔊 Ses</button>
+    <button id="etk">🔤 Alt yazı</button>
+  </div>
+</main>
+<script>
+'use strict';
+// Telefonun yuzu ve modemin LED'leri birlikte degisir: bu sayfa sadece modeme "su modu sec" der.
+// Sadece Modem Surat uygulamasinin icinden acilir (uygulamanin kendi dosyasi, modemde yok).
+var MODEM = 'http://192.168.2.1:8080';
+var MODLAR = [
+  ['normal', '😐', 'Normal'], ['mutlu', '😊', 'Mutlu'], ['heyecanli', '😆', 'Heyecanlı'], ['merakli', '🤔', 'Meraklı'],
+  ['saskin', '😲', 'Şaşkın'], ['kizgin', '😠', 'Kızgın'], ['uzgun', '😢', 'Üzgün'], ['uykulu', '😪', 'Uykulu'],
+  ['uyku', '😴', 'Uyku'], ['ask', '😍', 'Aşk']
+];
+var KIRMIZILI = { kizgin: 1, ask: 1 };
+var son = null, s = -1;
+var izgara = document.getElementById('modlar');
+var dugme = {};
+MODLAR.forEach(function (m) {
+  var b = document.createElement('button');
+  b.innerHTML = '<span class="emo">' + m[1] + '</span><span>' + m[2] + '</span>';
+  if (KIRMIZILI[m[0]]) b.className = 'kirmizili';
+  b.onclick = function () { istek('/mod?ad=' + m[0]); };
+  izgara.appendChild(b);
+  dugme[m[0]] = b;
+});
+// Otomatik: ac -> modem ruh halini kendisi secer; kapat -> su anki mod sabit kalir
+document.getElementById('oto').onclick = function () { if (son) istek('/oto?ac=' + (son.oto ? 0 : 1)); };
+document.getElementById('ses').onclick = function () { if (son) istek('/ses?ac=' + (son.ses ? 0 : 1)); };
+document.getElementById('etk').onclick = function () { if (son) istek('/etiket?ac=' + (son.etiket ? 0 : 1)); };
+
+function goster(d) {
+  son = d;
+  var m = MODLAR.filter(function (x) { return x[0] === d.mod; })[0] || ['', '❔', d.mod];
+  document.getElementById('sEmo').textContent = m[1];
+  document.getElementById('sAd').textContent = m[2];
+  document.getElementById('sAlt').textContent = d.oto ? 'otomatik: modem kendisi seçiyor' : 'sabit: otomatik kapalı';
+  for (var k in dugme) dugme[k].classList.toggle('secili', k === d.mod);
+  var o = document.getElementById('oto'); o.classList.toggle('acik', !!d.oto);
+  o.textContent = d.oto ? '🔁 Otomatik açık' : '⏸ Otomatik kapalı';
+  var se = document.getElementById('ses'); se.classList.toggle('acik', !!d.ses);
+  se.textContent = d.ses ? '🔊 Ses açık' : '🔇 Ses kapalı';
+  var et = document.getElementById('etk'); et.classList.toggle('acik', !!d.etiket);
+  et.textContent = d.etiket ? '🔤 Alt yazı açık' : '🔤 Alt yazı kapalı';
+  document.getElementById('durum').textContent = 'bağlı · yüz ve LED\'ler birlikte değişir';
+  document.querySelector('main').classList.remove('yok');
+}
+function istek(yol) {
+  fetch(MODEM + yol + (yol.indexOf('?') < 0 ? '?' : '&') + 'r=' + Date.now()).then(function (r) { return r.json(); })
+    .then(goster).catch(function () { document.getElementById('durum').textContent = 'modeme ulaşılamadı'; });
+}
+// degisiklikleri dinle (otomatik mod degisince, baska telefondan secilince de guncellenir)
+function dinle() {
+  fetch(MODEM + '/durum?s=' + s + '&r=' + Date.now()).then(function (r) { return r.json(); })
+    .then(function (d) { s = d.s; goster(d); dinle(); })
+    .catch(function () { document.getElementById('durum').textContent = 'modeme ulaşılamadı · tekrar deneniyor…'; setTimeout(dinle, 2000); });
+}
+dinle();
+</script>
+</body>
+</html>

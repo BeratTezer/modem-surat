@@ -1,0 +1,7 @@
+# Türkçe altyazı (altyazi_tr.py) için. Python 3.11 sanal ortamı önerilir.
+faster-whisper
+pyaudiowpatch
+numpy
+# NVIDIA ekran kartında çalışmak için (yoksa --cpu ile çalışır):
+nvidia-cublas-cu12
+nvidia-cudnn-cu12==9.*

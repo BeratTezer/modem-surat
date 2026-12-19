@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <filter id="parla" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#22e6ff"/>
+    </marker>
+    <marker id="okp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#ff5c8a"/>
+    </marker>
+    <marker id="oks" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#ffd166"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Segoe UI", system-ui, sans-serif; fill: #e8f9ff; }
+    .baslik { font-size: 54px; font-weight: 800; letter-spacing: 3px; }
+    .alt { font-size: 24px; fill: #7fb6c6; }
+    .kutuad { font-size: 32px; font-weight: 800; }
+    .kutualt { font-size: 21px; fill: #7fb6c6; }
+    .madde { font-size: 22px; }
+    .ok { font-size: 20px; fill: #b9ecf7; }
+    .not { font-size: 19px; fill: #7fb6c6; }
+    .sayi { font-size: 40px; font-weight: 800; fill: #22e6ff; }
+    .sayiad { font-size: 18px; fill: #7fb6c6; }
+  </style>
+  <rect width="1920" height="1080" fill="#05090c"/>
+
+  <!-- baslik + iki goz -->
+  <rect x="78" y="58" width="30" height="42" rx="10" fill="#22e6ff" filter="url(#parla)"/>
+  <rect x="122" y="58" width="30" height="42" rx="10" fill="#22e6ff" filter="url(#parla)"/>
+  <text x="180" y="98" class="baslik">MODEM SURAT · NASIL ÇALIŞIYOR?</text>
+  <text x="80" y="140" class="alt">Ölüden dönen bir modem, eski bir telefon ve bir bilgisayar: üçü Wi-Fi üzerinden tek bir karakter gibi çalışıyor.</text>
+
+  <!-- TELEFON -->
+  <rect x="70" y="210" width="520" height="560" rx="26" fill="#0c161c" stroke="#22e6ff" stroke-width="3"/>
+  <text x="100" y="262" class="kutuad">📱 TELEFON = YÜZ</text>
+  <text x="100" y="294" class="kutualt">Android 7 · "Modem Surat: Uyanış" uygulaması</text>
+  <g transform="translate(225,322)">
+    <rect x="0" y="0" width="210" height="122" rx="16" fill="#000" stroke="#16303c"/>
+    <rect x="38" y="24" width="52" height="74" rx="16" fill="#22e6ff" filter="url(#parla)"/>
+    <rect x="120" y="24" width="52" height="74" rx="16" fill="#22e6ff" filter="url(#parla)"/>
+  </g>
+  <text x="100" y="490" class="madde">• Gözler: 15 ruh hâli, 60 kare/sn</text>
+  <text x="100" y="526" class="madde">• Sürprizler: 3B kedi, kuş, kar, yağmur, saat</text>
+  <text x="100" y="562" class="madde">• Ölüm korkusu, kulaklıklı müzik sahnesi</text>
+  <text x="100" y="598" class="madde">• Konuşma balonu ve Türkçe altyazı</text>
+  <text x="100" y="634" class="madde">• Wi-Fi gelince kendiliğinden uyanır</text>
+  <text x="100" y="670" class="madde">• Şarjı ve modem kablosunu tanır</text>
+  <text x="100" y="730" class="not">Dokunmatik tek kontrol: telefon kutunun içinde</text>
+
+  <!-- MODEM -->
+  <rect x="700" y="210" width="520" height="560" rx="26" fill="#0c161c" stroke="#ff5c8a" stroke-width="3"/>
+  <text x="730" y="262" class="kutuad">📡 MODEM = BEYİN SAPI</text>
+  <text x="730" y="294" class="kutualt">AirTies Air 5650 · içinde "surat" (C programı)</text>
+  <g transform="translate(818,322)">
+    <rect x="0" y="0" width="284" height="122" rx="14" fill="#000" stroke="#16303c"/>
+    <g fill="#3ddc84" filter="url(#parla)">
+      <circle cx="26" cy="61" r="9"/><circle cx="50" cy="61" r="9"/><circle cx="74" cy="61" r="9"/><circle cx="98" cy="61" r="9"/>
+      <circle cx="122" cy="61" r="9"/><circle cx="146" cy="61" r="9"/><circle cx="170" cy="61" r="9"/>
+    </g>
+    <g fill="#1c3a28"><circle cx="194" cy="61" r="9"/><circle cx="218" cy="61" r="9"/><circle cx="242" cy="61" r="9"/></g>
+    <circle cx="266" cy="61" r="9" fill="#ff4d5e" filter="url(#parla)"/>
+  </g>
+  <text x="730" y="490" class="madde">• Patron: ruh hâlini o seçer</text>
+  <text x="730" y="526" class="madde">• 13 LED yüzle aynı ritimde yanar</text>
+  <text x="730" y="562" class="madde">• Ağı ölçer: trafik, cihazlar, ping</text>
+  <text x="730" y="598" class="madde">• İnternet koparsa "ölür", gelince dirilir</text>
+  <text x="730" y="634" class="madde">• Yüzü ve tüm komutları sunar (8080)</text>
+  <text x="730" y="670" class="madde">• Telefonu kendi kartından besler</text>
+  <text x="730" y="730" class="not">İşlemcisi sıcak havayla canlandırıldı (reflow)</text>
+
+  <!-- BILGISAYAR -->
+  <rect x="1330" y="210" width="520" height="560" rx="26" fill="#0c161c" stroke="#ffd166" stroke-width="3"/>
+  <text x="1360" y="262" class="kutuad">💻 BİLGİSAYAR = DÜŞÜNCE</text>
+  <text x="1360" y="294" class="kutualt">RTX 5060 · isteğe bağlı, kapalıyken de yüz yaşar</text>
+  <g transform="translate(1448,322)">
+    <rect x="0" y="0" width="284" height="122" rx="14" fill="#000" stroke="#16303c"/>
+    <text x="142" y="52" text-anchor="middle" style="font-size:24px;font-weight:700;fill:#ffd166">Llama / Gemma</text>
+    <text x="142" y="84" text-anchor="middle" style="font-size:24px;font-weight:700;fill:#ff9b6b">Claude</text>
+    <text x="142" y="110" text-anchor="middle" style="font-size:17px;fill:#7fb6c6">düello modu: ikisi yarışır</text>
+  </g>
+  <text x="1360" y="490" class="madde">• Soruları cevaplar, olaylara yorum yapar</text>
+  <text x="1360" y="526" class="madde">• Whisper: izlediğin şeyin Türkçe altyazısı</text>
+  <text x="1360" y="562" class="madde">• Müziği duyar, temposunu bulur</text>
+  <text x="1360" y="598" class="madde">• Bilgisayar ısınınca yüz terler</text>
+  <text x="1360" y="634" class="madde">• Kontrol merkezi: tek panelden her şey</text>
+  <text x="1360" y="670" class="madde">• Buluta sadece toplam sayılar gider</text>
+  <text x="1360" y="730" class="not">IP, MAC, site adı asla gönderilmez</text>
+
+  <!-- oklar -->
+  <line x1="600" y1="410" x2="690" y2="410" stroke="#22e6ff" stroke-width="4" marker-start="url(#ok)" marker-end="url(#ok)"/>
+  <text x="645" y="388" text-anchor="middle" class="ok">Wi-Fi</text>
+  <line x1="1230" y1="410" x2="1320" y2="410" stroke="#ffd166" stroke-width="4" marker-start="url(#oks)" marker-end="url(#oks)"/>
+  <text x="1275" y="388" text-anchor="middle" class="ok">Wi-Fi</text>
+  <!-- guc kablosu -->
+  <path d="M 960 770 C 960 840, 330 840, 330 778" fill="none" stroke="#ff5c8a" stroke-width="5" stroke-dasharray="14 10" marker-end="url(#okp)"/>
+  <text x="645" y="862" text-anchor="middle" class="ok" style="fill:#ffb3c8">⚡ Modemin USB pedlerinden Type-C: sadece 5V, veri yok. Telefon bunu "modeme bağlandım" diye tanır.</text>
+
+  <!-- akis ornegi -->
+  <rect x="70" y="900" width="1780" height="92" rx="18" fill="#08121a" stroke="#16303c"/>
+  <text x="100" y="940" class="madde" style="font-weight:700;fill:#22e6ff">Bir soru sorunca:</text>
+  <text x="300" y="940" class="madde">telefon → modem (/soru) → bilgisayar düşünür → modem yüzü "düşünüyor" yapar (3B el kafasını kaşır)</text>
+  <text x="300" y="974" class="madde">→ cevap + ifade modeme gelir → yüz ve 13 LED aynı anda değişir, cümle harf harf yazılır.</text>
+
+  <!-- sayilar -->
+  <g transform="translate(0,1040)">
+    <text x="100" y="0" class="sayi">22 → 60</text><text x="270" y="0" class="sayiad">kare/sn (optimizasyon)</text>
+    <text x="560" y="0" class="sayi">9 sn</text><text x="660" y="0" class="sayiad">ses → 0,5 sn'de Türkçe yazı</text>
+    <text x="1000" y="0" class="sayi">13</text><text x="1060" y="0" class="sayiad">LED · yüzle senkron</text>
+    <text x="1320" y="0" class="sayi">58 MB</text><text x="1478" y="0" class="sayiad">RAM'li modemde çalışan sunucu</text>
+  </g>
+</svg>

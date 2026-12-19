@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Modem Surat</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none;
+               -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #etiket { position: fixed; bottom: 14px; width: 100%; text-align: center; color: #22e6ff;
+            font: 600 18px sans-serif; letter-spacing: 2px; opacity: 0; transition: opacity .4s; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="etiket"></div>
+<!-- ekran uyumasin: oynayan video varken Android ekrani kapatmaz -->
+<video id="uyanik" src="uyanik.mp4" autoplay muted loop playsinline
+       style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none"></video>
+<script>
+// Modem Surat - goz animasyonu
+// Ruh hali parametreleri yumusakca birbirine gecer.
+// Modemdeki 'surat' programina baglanir (asagida MODEM BAGLANTISI); modem yoksa kendi kendine yasar.
+'use strict';
+var c = document.getElementById('c'), g = c.getContext('2d');
+// Eski telefonda (480 dpi, 3x) tam cozunurluk cok agir: tuval en fazla 1.5x cizilir (gozler yumusak, fark gorunmez)
+var W, H, D = Math.min(window.devicePixelRatio || 1, 1.5), PARILTI = D / (window.devicePixelRatio || 1);
+function boyut() { W = innerWidth; H = innerHeight; c.width = W * D; c.height = H * D; g.setTransform(D, 0, 0, D, 0, 0); }
+addEventListener('resize', boyut); boyut();
+
+if (!g.roundRect) g.roundRect = function (x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+  this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+};
+
+var RENK = '#22e6ff';
+// en/boy: goz olcegi, yuv: kose yuvarlakligi, ust: ust kapak (0-1), aci: kapak egimi
+// (+ ice dogru = kizgin, - disa dogru = uzgun), alt: alttan gulen yay, sag/sol: goz olcekleri,
+// ustSag: sadece sag goze ek kapak, bak: bakis genisligi, bakY: asagi/yukari egilim,
+// zipla: ziplama, kalp: kalp goz, zzz: uyku yazisi
+var VARSAYILAN = { en: 1, boy: 1, yuv: 0.28, ust: 0, aci: 0, alt: 0, sol: 1, sag: 1, ustSag: 0,
+                   bak: 1, bakY: 0, zipla: 0, kalp: 0, zzz: 0, titre: 0 };
+var MODLAR = {
+  normal:    {},
+  mutlu:     { alt: 0.42, boy: 0.95 },
+  heyecanli: { alt: 0.38, boy: 1.05, zipla: 1, bak: 0.5 },
+  merakli:   { sol: 1.12, sag: 0.86, ustSag: 0.3, bak: 0.6 },
+  saskin:    { en: 0.82, boy: 1.22, yuv: 0.5, bak: 0.2 },
+  kizgin:    { ust: 0.22, aci: 0.32, boy: 0.9, titre: 1 },
+  uzgun:     { ust: 0.18, aci: -0.3, boy: 0.88, bakY: 0.6, bak: 0.4 },
+  uykulu:    { ust: 0.52, aci: -0.06, bak: 0.3, bakY: 0.3 },
+  uyku:      { boy: 0.07, yuv: 0.5, bak: 0, zzz: 1 },
+  ask:       { kalp: 1, zipla: 0.4, bak: 0.3 }
+};
+var SIRA = ['normal', 'mutlu', 'heyecanli', 'merakli', 'saskin', 'kizgin', 'uzgun', 'uykulu', 'uyku', 'ask'];
+var ISIM = { normal: 'NORMAL', mutlu: 'MUTLU', heyecanli: 'HEYECANLI', merakli: 'MERAKLI', saskin: 'ŞAŞKIN',
+             kizgin: 'KIZGIN', uzgun: 'ÜZGÜN', uykulu: 'UYKULU', uyku: 'UYKU', ask: 'AŞK' };
+
+var p = {}, hedef = {};
+for (var k in VARSAYILAN) { p[k] = VARSAYILAN[k]; hedef[k] = VARSAYILAN[k]; }
+var mod = 'normal', otomatik = true;
+var KIZGIN_RENK = '#ff3346', renk = RENK;
+
+// modem senkronu (asagida doldurulur)
+var modemVar = false, ofs = 0, modBas = 0, modP = 4000;
+// modemin LED deseninde su an kacinci ms'deyiz (0..modP)
+function faz() { var x = (performance.now() + ofs - modBas) % modP; return x < 0 ? x + modP : x; }
+// ask: modemdeki kalp atisiyla ayni anlarda iki vurus (0-120 ms ve 220-340 ms)
+function kalpZarf() {
+  var x = modemVar ? faz() : (zaman * 1000) % 1000;
+  if (x < 120) return Math.sin(Math.PI * x / 120);
+  if (x >= 220 && x < 340) return Math.sin(Math.PI * (x - 220) / 120);
+  return 0;
+}
+
+// ---- PIKSEL SES (8-bit, Web Audio) ----
+// Her ruh haline giriste kisa bir melodi; ritimli modlarda (ask, kizgin, uyku, heyecanli)
+// sesler modemin saatine gore LED'lerle ayni anlara zamanlanir.
+var ac = null, anaSes = null, sesAcik = true, sesHazir = false;
+var etiketAcik = false;  // yuzun altindaki ruh hali yazisi
+var SES_ONCE = 0.08;     // telefonun ses cikis gecikmesini telafi (sn)
+function sesBaslat() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  ac = new AC();
+  anaSes = ac.createGain(); anaSes.gain.value = 0.35; anaSes.connect(ac.destination);
+}
+function nota(frek, t, sure, tip, ses, frekSon) {
+  if (!ac || !sesAcik) return;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = tip || 'square';
+  t = Math.max(t, ac.currentTime);
+  o.frequency.setValueAtTime(frek, t);
+  if (frekSon) o.frequency.linearRampToValueAtTime(frekSon, t + sure);
+  var s = ses || 0.15;
+  g.gain.setValueAtTime(s, t);
+  g.gain.setValueAtTime(s, t + sure * 0.75);
+  g.gain.linearRampToValueAtTime(0, t + sure);
+  o.connect(g); g.connect(anaSes);
+  o.start(t); o.stop(t + sure + 0.03);
+}
+function dizi(t, notalar, adim, tip, ses) {      // notalar: [frek, ...] (0 = sus)
+  for (var i = 0; i < notalar.length; i++) if (notalar[i]) nota(notalar[i], t + i * adim, adim * 0.9, tip, ses);
+}
+var N = { C4: 262, D4: 294, E4: 330, F4: 349, Fd4: 370, G4: 392, A4: 440, B4: 494,
+          C5: 523, D5: 587, E5: 659, G5: 784, A5: 880, C6: 1047, E6: 1319, G6: 1568 };
+var GIRIS = {
+  normal:    function (t) { nota(N.C5, t, 0.06, 'square', 0.08); nota(N.G5, t + 0.07, 0.06, 'square', 0.08); },
+  mutlu:     function (t) { dizi(t, [N.C5, N.E5, N.G5, N.C6], 0.08); },
+  heyecanli: function (t) { dizi(t, [N.C5, N.E5, N.G5, N.C6, N.G5, N.C6, N.E6, N.G6], 0.05); },
+  merakli:   function (t) { nota(N.G4, t, 0.12); nota(N.G4, t + 0.16, 0.25, 'square', 0.15, N.D5); },
+  saskin:    function (t) { nota(300, t, 0.18, 'square', 0.15, 1400); nota(N.C6, t + 0.2, 0.15); },
+  kizgin:    function (t) { dizi(t, [N.A4, 0, N.Fd4, N.D4], 0.07, 'sawtooth', 0.12); },
+  uzgun:     function (t) { nota(N.G4, t, 0.35); nota(N.Fd4, t + 0.4, 0.35); nota(N.F4, t + 0.8, 0.35);
+                            nota(N.E4, t + 1.2, 0.9, 'square', 0.15, 300); },
+  uykulu:    function (t) { nota(N.A4, t, 0.9, 'triangle', 0.3, N.D4); },
+  uyku:      function (t) { dizi(t, [N.E5, N.C5, N.A4], 0.18, 'triangle', 0.3); },
+  ask:       function (t) { dizi(t, [N.E5, N.G5, N.C6, 0, N.C6, N.E6], 0.09); }
+};
+// ritim: d = dongudeki olaylar (ms), f = ses; ilk = sadece ilk N dongu
+var RITIM = {
+  ask:       { d: [0, 220], f: function (t) { nota(90, t, 0.12, 'triangle', 0.9, 45); } },
+  kizgin:    { ilk: 3, d: [0, 220, 440, 660, 880, 1100],
+               f: function (t, i) { nota(i < 3 ? 660 : 495, t, 0.08, 'square', 0.07); } },
+  uyku:      { d: [0, 5400], f: function (t, i) {
+                 if (i === 0) nota(110, t, 1.6, 'triangle', 0.35, 70);         // horlama (3 LED yanik)
+                 else nota(1200, t, 0.5, 'sine', 0.05, 700); } },              // nefes verme ("fiyuu")
+  heyecanli: { ilk: 4, d: [225, 675], f: function (t) { nota(N.A5, t, 0.04, 'square', 0.06); } }
+};
+var sonDongu = '';
+function ritimSesleri() {
+  if (!ac || !sesAcik || !sesHazir || !modemVar) return;
+  var r = RITIM[mod];
+  if (!r) return;
+  var tm = performance.now() + ofs - modBas;
+  if (tm < 0) return;
+  var k = Math.floor(tm / modP);
+  var anahtar = mod + ':' + modBas + ':' + k;
+  if (anahtar === sonDongu) return;
+  sonDongu = anahtar;
+  if (r.ilk && k >= r.ilk) return;
+  var x = tm - k * modP;                                   // dongunun kacinci ms'indeyiz
+  var t0 = ac.currentTime - x / 1000 - SES_ONCE;           // dongu baslangici (ses saati)
+  for (var i = 0; i < r.d.length; i++) if (r.d[i] >= x - 40) r.f(t0 + r.d[i] / 1000, i);
+}
+setTimeout(function () { sesHazir = true; }, 1500);      // acilistaki ilk modda melodi calmasin
+
+function modSec(m) {
+  if (!MODLAR[m]) return;
+  if (m !== mod && sesHazir && ac && sesAcik && GIRIS[m]) GIRIS[m](ac.currentTime + 0.02);
+  mod = m;
+  for (var k in VARSAYILAN) hedef[k] = (k in MODLAR[m]) ? MODLAR[m][k] : VARSAYILAN[k];
+  var e = document.getElementById('etiket');
+  if (!etiketAcik) { e.style.opacity = 0; return; }   // alt yazi varsayilan kapali (test panelinden acilir)
+  e.textContent = ISIM[m]; e.style.opacity = 1;
+  clearTimeout(modSec.t); modSec.t = setTimeout(function () { e.style.opacity = 0; }, 1500);
+}
+
+// bakis, kirpma, zaman
+var bx = 0, by = 0, hbx = 0, hby = 0, bakT = 0, kirpT = 2, kirp = 0, kirpAcik = 1, modT = 6, zaman = 0;
+var dokunT = 0, zzzler = [];
+
+function kalpCiz(cx, cy, s) {
+  g.beginPath();
+  g.moveTo(cx, cy + s * 0.35);
+  g.bezierCurveTo(cx - s * 0.9, cy - s * 0.25, cx - s * 0.45, cy - s * 0.85, cx, cy - s * 0.35);
+  g.bezierCurveTo(cx + s * 0.45, cy - s * 0.85, cx + s * 0.9, cy - s * 0.25, cx, cy + s * 0.35);
+  g.fill();
+}
+
+function gozCiz(cx, cy, w, h, sol, ara) {
+  var olc = sol ? p.sol : p.sag;
+  w *= olc; h *= olc;
+  var acik = h * kirpAcik;
+  if (acik < 3) acik = 3;
+  g.fillStyle = renk; g.shadowColor = renk; g.shadowBlur = w * 0.22 * PARILTI;
+  if (p.kalp > 0.5) {
+    var nab = 1 + 0.16 * kalpZarf();
+    kalpCiz(cx, cy, w * 0.75 * nab * Math.max(kirpAcik, 0.15));
+    g.shadowBlur = 0; return;
+  }
+  g.shadowBlur = 0;
+  // Goz once ayri bir katmanda cizilir; kapak ve gulen yay oradan SILINIR, parilti en son verilir.
+  // Boylece parilti gozun gercek seklini izler (kapak siyah bir kutu gibi parlamayi kesmez, goz kararmis durmaz).
+  var o = gozKatman(), pay = w * 0.3;
+  var bx0 = Math.max(0, Math.floor((cx - w / 2 - pay - 6) * D)), by0 = Math.max(0, Math.floor((cy - acik / 2 - pay - 6) * D));
+  var bx1 = Math.min(c.width, Math.ceil((cx + w / 2 + pay + 6) * D)), by1 = Math.min(c.height, Math.ceil((cy + acik / 2 + 6) * D));
+  if (bx1 <= bx0 || by1 <= by0) { g.shadowBlur = 0; return; }
+  o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(bx0, by0, bx1 - bx0, by1 - by0);
+  o.setTransform(D, 0, 0, D, 0, 0);
+  o.globalCompositeOperation = 'source-over'; o.fillStyle = renk;
+  o.beginPath(); o.roundRect(cx - w / 2, cy - acik / 2, w, acik, Math.min(w, acik) * p.yuv); o.fill();
+  o.globalCompositeOperation = 'destination-out'; o.fillStyle = '#000';
+  var ust = cy - acik / 2, alt = cy + acik / 2, sl = cx - w / 2 - 3, sg = cx + w / 2 + 3;
+  // ust kapak (egimli)
+  var kap = p.ust + (sol ? 0 : p.ustSag);
+  if (kap > 0.01 || Math.abs(p.aci) > 0.01) {
+    var icY = ust + acik * (kap + Math.max(p.aci, 0)) , disY = ust + acik * (kap + Math.max(-p.aci, 0));
+    var solY = sol ? disY : icY, sagY = sol ? icY : disY;   // sol gozun ic tarafi sagda
+    var yan = pay, egim = (sagY - solY) / (sg - sl);
+    o.beginPath(); o.moveTo(sl - yan, ust - pay); o.lineTo(sg + yan, ust - pay); o.lineTo(sg + yan, sagY + egim * yan);
+    o.lineTo(sl - yan, solY - egim * yan); o.closePath(); o.fill();
+  }
+  // alt yay (gulen goz)
+  if (p.alt > 0.01) {
+    var ry = acik * 0.7;
+    o.beginPath(); o.ellipse(cx, alt + ry - acik * p.alt, w * 0.85, ry, 0, 0, Math.PI * 2); o.fill();
+  }
+  o.globalCompositeOperation = 'source-over';
+  // Parilti (bulaniklik) tam cozunurlukte cok pahali (eski telefonda kareyi 25 ms'ye cikariyordu).
+  // Bu yuzden 4'te 1 boyutlu kucuk tuvalde hesaplanir, buyutulerek cizilir; ustune keskin goz konur.
+  var bw = bx1 - bx0, bh = by1 - by0, K = 4, gk = parlakKatman();
+  var tas = w * 0.22 * PARILTI * 2.2;                                     // bulanikligin tasabilecegi pay (cihaz pikseli)
+  var sx0 = Math.max(0, Math.floor((bx0 - tas) / K)), sy0 = Math.max(0, Math.floor((by0 - tas) / K));
+  var sw = Math.ceil((bw + 2 * tas) / K) + 2, sh = Math.ceil((bh + 2 * tas) / K) + 2;
+  gk.setTransform(1, 0, 0, 1, 0, 0); gk.clearRect(0, 0, gk.canvas.width, gk.canvas.height);   // eski izler kenardan sizmasin
+  gk.save(); gk.shadowColor = renk; gk.shadowBlur = w * 0.22 * PARILTI / K;
+  gk.drawImage(o.canvas, bx0, by0, bw, bh, bx0 / K, by0 / K, bw / K, bh / K);
+  gk.restore();
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(gk.canvas, sx0, sy0, sw, sh, sx0 * K, sy0 * K, sw * K, sh * K);   // buyutulmus parilti
+  g.drawImage(o.canvas, bx0, by0, bw, bh, bx0, by0, bw, bh);                     // keskin goz
+  g.restore();
+}
+var parlakK = null;
+function parlakKatman() {                      // parilti icin kucuk tuval (ana tuvalin 4'te 1'i)
+  if (!parlakK) parlakK = document.createElement('canvas').getContext('2d');
+  var kw = Math.ceil(c.width / 4) + 4, kh = Math.ceil(c.height / 4) + 4;
+  if (parlakK.canvas.width !== kw || parlakK.canvas.height !== kh) { parlakK.canvas.width = kw; parlakK.canvas.height = kh; }
+  return parlakK;
+}
+var gozK = null;
+function gozKatman() {                         // gozlerin cizildigi gorunmez katman (ana tuvalle ayni boyut)
+  if (!gozK) gozK = document.createElement('canvas').getContext('2d');
+  if (gozK.canvas.width !== c.width || gozK.canvas.height !== c.height) { gozK.canvas.width = c.width; gozK.canvas.height = c.height; }
+  if (!gozK.roundRect) gozK.roundRect = g.roundRect;
+  return gozK;
+}
+
+// Koruma: sonraki kare her seyden once istenir; cizimde bir hata cikarsa o kare atlanir, yuz donmaz.
+var cizSon = 0, cizHata = 0;
+function ciz(t) {
+  requestAnimationFrame(ciz);
+  try { cizGovde(t); }
+  catch (e) { if (cizHata++ < 3 && window.console) console.warn('yuz cizim hatasi', e); }
+}
+function cizGovde(t) {
+  var dt = Math.min(0.05, (t - (cizSon || t)) / 1000); cizSon = t; ciz.son = t; zaman += dt;
+
+  // bakis hedefi
+  bakT -= dt; dokunT -= dt;
+  if (bakT <= 0 && dokunT <= 0) {
+    hbx = (Math.random() * 2 - 1) * p.bak;
+    hby = (Math.random() * 2 - 1) * 0.6 * p.bak + p.bakY;
+    if (Math.random() < 0.3) { hbx = 0; hby = p.bakY; }
+    bakT = 0.5 + Math.random() * 2.5;
+  }
+  // kirpma (uyurken yok)
+  kirpT -= dt;
+  if (kirpT <= 0 && mod !== 'uyku') {
+    kirp = 0.16; kirpT = 2 + Math.random() * 4;
+    if (Math.random() < 0.2) kirpT = 0.3;   // cift kirpma
+  }
+  kirp -= dt;
+  kirpAcik += ((kirp > 0 ? 0.04 : 1) - kirpAcik) * 0.5;
+
+  // otomatik ruh hali
+  if (otomatik) {
+    modT -= dt;
+    if (modT <= 0) {
+      if (mod !== 'normal') modSec('normal');
+      else modSec(SIRA[1 + Math.floor(Math.random() * (SIRA.length - 1))]);
+      modT = mod === 'normal' ? 3 + Math.random() * 4 : 4 + Math.random() * 3;
+    }
+  }
+
+  for (var k in p) p[k] += (hedef[k] - p[k]) * 0.12;
+  bx += (hbx - bx) * 0.14; by += (hby - by) * 0.14;
+
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  var yatay = W >= H;
+  // nefes: uykuda modemin POWER LED'iyle ayni ritim (LED yanikken gozler buyur)
+  // (uykuda LED'ler dongunun basinda en cok yanik: 3-2-1-0-1-2; gozler de o an en buyuk)
+  var nefesAci = (modemVar && (mod === 'uyku' || mod === 'uykulu')) ? 2 * Math.PI * faz() / modP : zaman * 1.6;
+  if (modemVar && mod === 'uyku') nefesAci += Math.PI / 2;
+  var nefes = 1 + Math.sin(nefesAci) * (mod === 'uyku' ? 0.05 : 0.012);
+  // kizgin: modemin 2 kirmizi LED'i yandigi anda (cakarin ilk yarisi) gozler kirmiziya doner
+  var dilim = Math.floor(faz() / 110);
+  renk = (mod === 'kizgin' && modemVar && dilim < 6 && dilim % 2 === 0) ? KIZGIN_RENK : RENK;
+  var gw = (yatay ? Math.min(W * 0.24, H * 0.5) : W * 0.33) * p.en * nefes;
+  var gh = (yatay ? H * 0.56 : W * 0.42) * p.boy * nefes;
+  var ara = yatay ? gw / (p.en * nefes) * 0.78 : W * 0.21;
+  var ox = bx * W * 0.08, oy = by * H * 0.06;
+  var ziplaAci = (modemVar && mod === 'heyecanli') ? 2 * Math.PI * faz() / modP : zaman * 7;
+  oy -= Math.abs(Math.sin(ziplaAci)) * H * 0.025 * p.zipla;
+  ox += (Math.random() - 0.5) * W * 0.006 * p.titre;
+  var my = yatay ? H / 2 : H * 0.45;
+  gozCiz(W / 2 - ara + ox, my + oy, gw, gh, true, ara);
+  gozCiz(W / 2 + ara + ox, my + oy, gw, gh, false, ara);
+
+  // Zzz
+  if (p.zzz > 0.5 && Math.random() < dt * 0.8) zzzler.push({ x: W / 2 + ara + gw * 0.4, y: my - gh * 0.3, o: 0 });
+  g.fillStyle = RENK; g.textAlign = 'center';
+  for (var i = zzzler.length - 1; i >= 0; i--) {
+    var z = zzzler[i]; z.o += dt; z.y -= dt * H * 0.05; z.x += Math.sin(z.o * 3) * 0.6;
+    g.globalAlpha = Math.max(0, 1 - z.o / 3);
+    g.font = 'bold ' + Math.round(W * (0.05 + z.o * 0.02)) + 'px sans-serif';
+    g.fillText('Z', z.x, z.y);
+    if (z.o > 3) zzzler.splice(i, 1);
+  }
+  g.globalAlpha = 1;
+  ritimSesleri();
+}
+sesBaslat();
+modSec('normal');
+document.getElementById('etiket').style.opacity = 0;
+requestAnimationFrame(ciz);
+
+// yuz yatay kullanilacak: tam ekrandayken yonu yataya kilitle
+// (kilit ancak tam ekrana gercekten gecildikten sonra tutuyor)
+function yatayKilitle() {
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {});
+  }
+}
+document.addEventListener('webkitfullscreenchange', yatayKilitle);
+document.addEventListener('fullscreenchange', yatayKilitle);
+
+// dokunma: once tam ekran; sonra gozler parmaga bakar ve ruh hali degisir
+addEventListener('pointerdown', function (e) {
+  var v = document.getElementById('uyanik'); if (v.paused) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
+  sesBaslat();                                    // tarayicilar sesi ilk dokunusta acar
+  if (ac) nota(N.E6, ac.currentTime, 0.035, 'square', 0.06);   // dokunma "bip"i
+  var el = document.documentElement;
+  var tam = document.fullscreenElement || document.webkitFullscreenElement;
+  var iste = el.requestFullscreen || el.webkitRequestFullscreen;
+  // Modem Surat uygulamasinin icinde zaten tam ekran ve yatayiz: dokunma dogrudan ruh halini degistirir
+  var uygulama = navigator.userAgent.indexOf('ModemSurat') >= 0;
+  if (!uygulama && !tam && iste) { try { iste.call(el); } catch (x) {} yatayKilitle(); return; }
+  hbx = (e.clientX / W * 2 - 1) * 1.2; hby = (e.clientY / H * 2 - 1) * 1.2; dokunT = 1.5;
+  // Uygulamada: 1 sn basili tutmak test panelini acar; kisa dokunus ruh halini degistirir (parmak kalkinca)
+  if (window.SuratApp) {
+    basili = true;
+    clearTimeout(uzunT);
+    uzunT = setTimeout(function () { if (basili) { basili = false; SuratApp.panelAc(); } }, 1000);
+    return;
+  }
+  sonrakiMod();
+});
+var basili = false, uzunT = null;
+addEventListener('pointerup', function () {
+  if (!basili) return;
+  basili = false; clearTimeout(uzunT);
+  sonrakiMod();
+});
+addEventListener('pointercancel', function () { basili = false; clearTimeout(uzunT); });
+
+function sonrakiMod() {
+  var sonraki = SIRA[(SIRA.indexOf(mod) + 1) % SIRA.length];
+  if (modemVar) {                 // modeme soyle; LED'ler ve yuz birlikte degisir, 15 sn sonra otomatik
+    modSec(sonraki);
+    var t0 = performance.now();
+    fetch('/mod?ad=' + sonraki + '&sure=15000').then(function (r) { return r.json(); })
+      .then(function (d) { durumUygula(d, t0, performance.now()); }).catch(function () {});
+    return;
+  }
+  otomatik = false; modT = 0;
+  modSec(sonraki);
+  clearTimeout(window.otoT); window.otoT = setTimeout(function () { otomatik = true; }, 15000);
+}
+
+// ---- MODEM BAGLANTISI ----
+// Sayfa modemdeki 'surat' programindan gelir. Patron modemdir: ruh halini o secer, LED'leri o yakar.
+// /durum uzun-bekleme ile dinlenir (degisiklik olunca hemen cevap gelir).
+// Modemin saati: ofs = modem_ms - performance.now(). Ritimler (nefes, kalp, ziplama, kizgin cakar)
+// modemin LED desenleriyle ayni periyot ve ayni baslangic anina gore cizilir.
+var durumS = -1, enIyiRtt = 1e9;
+function durumUygula(d, t0, t1) {
+  var rtt = t1 - t0;
+  if (rtt < 500) {                                  // aninda gelen cevap: saati esitle
+    enIyiRtt += 5;                                  // eski olcum zamanla eskisin
+    if (rtt <= enIyiRtt) { enIyiRtt = rtt; ofs = d.simdi + rtt / 2 - t1; }
+  }
+  if (!modemVar) { modemVar = true; otomatik = false; }
+  if (d.ses !== undefined) sesAcik = d.ses !== 0;
+  if (d.etiket !== undefined) {
+    var yeni = d.etiket !== 0;
+    if (yeni !== etiketAcik) {
+      etiketAcik = yeni;
+      var e = document.getElementById('etiket');
+      if (yeni) { e.textContent = ISIM[mod]; e.style.opacity = 1; clearTimeout(modSec.t);
+                  modSec.t = setTimeout(function () { e.style.opacity = 0; }, 1500); }
+      else e.style.opacity = 0;
+    }
+  }
+  if (d.s !== durumS) {
+    durumS = d.s; modBas = d.bas; modP = d.p;
+    if (d.mod !== mod) modSec(d.mod);
+  }
+}
+function dinle() {
+  var t0 = performance.now();
+  fetch('/durum?s=' + durumS + '&r=' + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
+    durumUygula(d, t0, performance.now()); dinle();
+  }).catch(function () {
+    if (modemVar) { modemVar = false; otomatik = true; }   // modem yok: kendi kendine yasa
+    setTimeout(dinle, 2000);
+  });
+}
+function saatEsitle() {
+  var t0 = performance.now();
+  fetch('/durum?r=' + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
+    durumUygula(d, t0, performance.now());
+  }).catch(function () {});
+}
+saatEsitle(); dinle(); setInterval(saatEsitle, 3000);
+</script>
+</body>
+</html>
